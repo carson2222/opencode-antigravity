@@ -1,0 +1,74 @@
+{
+ "events": [
+  {
+   "event": "init",
+   "conversation_id": "5260f2b9-d0ab-487d-ac82-3921abf13519"
+  },
+  {
+   "event": "step_update",
+   "step_update": {
+    "conversation_id": "5260f2b9-d0ab-487d-ac82-3921abf13519",
+    "step_index": 0,
+    "state": "DONE",
+    "step_type": "user_input"
+   }
+  },
+  {
+   "event": "step_update",
+   "step_update": {
+    "conversation_id": "5260f2b9-d0ab-487d-ac82-3921abf13519",
+    "step_index": 1,
+    "state": "DONE",
+    "step_type": "agent_response"
+   }
+  },
+  {
+   "event": "step_update",
+   "step_update": {
+    "conversation_id": "5260f2b9-d0ab-487d-ac82-3921abf13519",
+    "step_index": 2,
+    "state": "ACTIVE",
+    "step_type": "tool",
+    "tool_name": "write_file"
+   }
+  },
+  {
+   "event": "step_update",
+   "step_update": {
+    "conversation_id": "5260f2b9-d0ab-487d-ac82-3921abf13519",
+    "step_index": 2,
+    "state": "ERROR",
+    "step_type": "tool",
+    "tool_name": "write_file",
+    "tool_info": {
+     "error": {
+      "type": "TOOL_ERROR",
+      "message": "permission check failed for write_file \"/repo/hello.txt\": user denied permission for write_file(/repo/hello.txt)\nDo not attempt to circumvent this denial by rephrasing the command, using alternative tools/scripts (e.g. python, sh, curl), or accessing the same target resource. Proceed without performing this action."
+     }
+    }
+   }
+  },
+  {
+   "event": "result",
+   "result": {
+    "conversation_id": "5260f2b9-d0ab-487d-ac82-3921abf13519",
+    "status": "SUCCESS",
+    "response": "",
+    "duration_seconds": 6.690321,
+    "denied_actions": [
+     {
+      "action": "write_file",
+      "display_name": "Edit"
+     }
+    ],
+    "usage": {
+     "input_tokens": 10244,
+     "output_tokens": 257,
+     "thinking_tokens": 184,
+     "cache_read_tokens": 0
+    }
+   }
+  }
+ ],
+ "stderr": "warning: --mode auto is not available for this account; continuing in the default mode.\njetski: no output produced \u2014 a tool required the \"write_file\" permission that headless mode cannot prompt for, so it was auto-denied. Add an allow-rule under permissions.allow in settings.json (e.g. write_file(<target>)). Alternatively, re-run with --dangerously-skip-permissions to auto-approve all tools.\n"
+}

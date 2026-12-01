@@ -1,0 +1,117 @@
+{
+  "events": [
+    {
+      "event": "init",
+      "conversation_id": "919df808-793b-4365-8fef-f645b6313390"
+    },
+    {
+      "event": "step_update",
+      "step_update": {
+        "conversation_id": "919df808-793b-4365-8fef-f645b6313390",
+        "step_index": 6,
+        "state": "DONE"
+      }
+    },
+    {
+      "event": "step_update",
+      "step_update": {
+        "conversation_id": "919df808-793b-4365-8fef-f645b6313390",
+        "step_index": 7,
+        "state": "DONE"
+      }
+    },
+    {
+      "event": "step_update",
+      "step_update": {
+        "conversation_id": "919df808-793b-4365-8fef-f645b6313390",
+        "step_index": 8,
+        "state": "DONE",
+        "usage": {
+          "input_tokens": 10613,
+          "output_tokens": 295,
+          "thinking_tokens": 162,
+          "cache_read_tokens": 0,
+          "total_tokens": 10908
+        }
+      }
+    },
+    {
+      "event": "step_update",
+      "step_update": {
+        "conversation_id": "919df808-793b-4365-8fef-f645b6313390",
+        "step_index": 9,
+        "state": "ACTIVE",
+        "tool_name": "write_file"
+      }
+    },
+    {
+      "event": "step_update",
+      "step_update": {
+        "conversation_id": "919df808-793b-4365-8fef-f645b6313390",
+        "step_index": 9,
+        "state": "ERROR",
+        "tool_name": "write_file"
+      }
+    },
+    {
+      "event": "step_update",
+      "step_update": {
+        "conversation_id": "919df808-793b-4365-8fef-f645b6313390",
+        "step_index": 10,
+        "state": "ACTIVE",
+        "tool_name": "read_file"
+      }
+    },
+    {
+      "event": "step_update",
+      "step_update": {
+        "conversation_id": "919df808-793b-4365-8fef-f645b6313390",
+        "step_index": 10,
+        "state": "DONE",
+        "tool_name": "read_file"
+      }
+    },
+    {
+      "event": "step_update",
+      "step_update": {
+        "conversation_id": "919df808-793b-4365-8fef-f645b6313390",
+        "step_index": 11,
+        "state": "DONE",
+        "usage": {
+          "input_tokens": 2591,
+          "output_tokens": 154,
+          "thinking_tokens": 114,
+          "cache_read_tokens": 8564,
+          "total_tokens": 2745
+        }
+      }
+    },
+    {
+      "event": "step_update",
+      "step_update": {
+        "conversation_id": "919df808-793b-4365-8fef-f645b6313390",
+        "step_index": 12,
+        "state": "DONE"
+      }
+    },
+    {
+      "event": "result",
+      "result": {
+        "conversation_id": "919df808-793b-4365-8fef-f645b6313390",
+        "status": "SUCCESS",
+        "response": "{\"bug\":\"add subtracts b from a (a - b) instead of adding them (a + b)\",\"wrote\":false}\n",
+        "structured_output": {
+          "bug": "add subtracts b from a (a - b) instead of adding them (a + b)",
+          "wrote": false
+        },
+        "usage": {
+          "input_tokens": 27747,
+          "output_tokens": 1040,
+          "thinking_tokens": 733,
+          "cache_read_tokens": 24284,
+          "total_tokens": 28787
+        }
+      }
+    }
+  ]
+}

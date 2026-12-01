@@ -1,0 +1,19 @@
+{
+ "events": [
+  {
+   "event": "init",
+   "conversation_id": "f6f6fa12-dae5-411e-87ea-53a7bc612af4"
+  },
+  {
+   "event": "result",
+   "result": {
+    "conversation_id": "f6f6fa12-dae5-411e-87ea-53a7bc612af4",
+    "status": "ERROR",
+    "response": "",
+    "error": "RESOURCE_EXHAUSTED: quota exceeded for Gemini 4 Neon (High). Resets at 2026-12-02T03:00:00Z",
+    "duration_seconds": 0
+   }
+  }
+ ],
+ "exit": 1
+}

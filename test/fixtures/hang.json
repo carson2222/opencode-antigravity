@@ -1,0 +1,28 @@
+{
+ "events": [
+  {
+   "event": "init",
+   "conversation_id": "f6f6fa12-dae5-411e-87ea-53a7bc612af4"
+  },
+  {
+   "event": "step_update",
+   "step_update": {
+    "conversation_id": "f6f6fa12-dae5-411e-87ea-53a7bc612af4",
+    "step_index": 0,
+    "state": "DONE",
+    "step_type": "user_input"
+   }
+  },
+  {
+   "event": "step_update",
+   "step_update": {
+    "conversation_id": "f6f6fa12-dae5-411e-87ea-53a7bc612af4",
+    "step_index": 4,
+    "state": "ACTIVE",
+    "step_type": "tool",
+    "tool_name": "run_command"
+   }
+  }
+ ],
+ "hang": 60000
+}

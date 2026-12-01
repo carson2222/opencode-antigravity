@@ -1,0 +1,120 @@
+{
+  "events": [
+    {
+      "event": "init",
+      "conversation_id": "f6f6fa12-dae5-411e-87ea-53a7bc612af4"
+    },
+    {
+      "event": "step_update",
+      "step_update": {
+        "conversation_id": "f6f6fa12-dae5-411e-87ea-53a7bc612af4",
+        "step_index": 0,
+        "state": "DONE"
+      }
+    },
+    {
+      "event": "step_update",
+      "step_update": {
+        "conversation_id": "f6f6fa12-dae5-411e-87ea-53a7bc612af4",
+        "step_index": 1,
+        "state": "DONE",
+        "usage": {
+          "input_tokens": 10239,
+          "output_tokens": 238,
+          "thinking_tokens": 166,
+          "cache_read_tokens": 0,
+          "total_tokens": 10477
+        }
+      }
+    },
+    {
+      "event": "step_update",
+      "step_update": {
+        "conversation_id": "f6f6fa12-dae5-411e-87ea-53a7bc612af4",
+        "step_index": 2,
+        "state": "ACTIVE",
+        "tool_name": "write_file"
+      }
+    },
+    {
+      "event": "step_update",
+      "step_update": {
+        "conversation_id": "f6f6fa12-dae5-411e-87ea-53a7bc612af4",
+        "step_index": 2,
+        "state": "DONE",
+        "tool_name": "write_file"
+      }
+    },
+    {
+      "event": "step_update",
+      "step_update": {
+        "conversation_id": "f6f6fa12-dae5-411e-87ea-53a7bc612af4",
+        "step_index": 3,
+        "state": "DONE",
+        "usage": {
+          "input_tokens": 2378,
+          "output_tokens": 44,
+          "thinking_tokens": 5,
+          "cache_read_tokens": 8182,
+          "total_tokens": 2422
+        }
+      }
+    },
+    {
+      "event": "step_update",
+      "step_update": {
+        "conversation_id": "f6f6fa12-dae5-411e-87ea-53a7bc612af4",
+        "step_index": 4,
+        "state": "ACTIVE",
+        "tool_name": "run_command"
+      }
+    },
+    {
+      "event": "step_update",
+      "step_update": {
+        "conversation_id": "f6f6fa12-dae5-411e-87ea-53a7bc612af4",
+        "step_index": 4,
+        "state": "DONE",
+        "tool_name": "run_command"
+      }
+    },
+    {
+      "event": "step_update",
+      "step_update": {
+        "conversation_id": "f6f6fa12-dae5-411e-87ea-53a7bc612af4",
+        "step_index": 5,
+        "state": "ACTIVE"
+      }
+    },
+    {
+      "event": "step_update",
+      "step_update": {
+        "conversation_id": "f6f6fa12-dae5-411e-87ea-53a7bc612af4",
+        "step_index": 5,
+        "state": "DONE",
+        "usage": {
+          "input_tokens": 2233,
+          "output_tokens": 140,
+          "thinking_tokens": 19,
+          "cache_read_tokens": 8511,
+          "total_tokens": 2373
+        }
+      }
+    },
+    {
+      "event": "result",
+      "result": {
+        "conversation_id": "f6f6fa12-dae5-411e-87ea-53a7bc612af4",
+        "status": "SUCCESS",
+        "response": "Created [hello.txt](file:///var/folders/jw/z7n3jn611_q0fv_w2s41zff80000gn/T/ocg-live/hello.txt) (`hi`) and ran `ls`: `a.err`, `a.jsonl`, `b.err`, `b.jsonl`, `c.err`, `c.jsonl`, `d.err`, `d.jsonl`, `e.err`, `e.jsonl`, `hello.txt`, `math.ts`.\n",
+        "usage": {
+          "input_tokens": 14850,
+          "output_tokens": 422,
+          "thinking_tokens": 190,
+          "cache_read_tokens": 16693,
+          "total_tokens": 15272
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+ "events": [
+  {
+   "event": "init",
+   "conversation_id": "88c7cdac-c475-4db8-9607-63dbdd141b4d"
+  },
+  {
+   "event": "step_update",
+   "step_update": {
+    "conversation_id": "88c7cdac-c475-4db8-9607-63dbdd141b4d",
+    "step_index": 0,
+    "state": "DONE",
+    "step_type": "user_input"
+   }
+  },
+  {
+   "event": "result",
+   "result": {
+    "conversation_id": "88c7cdac-c475-4db8-9607-63dbdd141b4d",
+    "status": "ERROR",
+    "response": "",
+    "error": "interrupted",
+    "duration_seconds": 0,
+    "finished_reason": "interrupted",
+    "usage": {
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "thinking_tokens": 0,
+     "cache_read_tokens": 0
+    }
+   }
+  }
+ ],
+ "stderr": "error: interrupted\n",
+ "exit": 1
+}
