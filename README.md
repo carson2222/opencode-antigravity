@@ -12,7 +12,7 @@
   <picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/license-MIT.svg?variant=outline&font=geist-mono&logo=lu:Scale&mode=dark"><source media="(prefers-color-scheme: light)" srcset="https://shieldcn.dev/badge/license-MIT.svg?variant=outline&font=geist-mono&logo=lu:Scale&mode=light"><img src="https://shieldcn.dev/badge/license-MIT.svg?variant=secondary&font=geist-mono&logo=lu:Scale&mode=dark" alt="MIT license"></picture>
 </p>
 
-![An OpenCode agent fans out three Gemini reviews from Code Mode and gets back typed findings](assets/demo.gif)
+![Claude Opus in OpenCode asks three Gemini agents for a $100k MRR SaaS, gets three typed pitches back with their fatal flaws, and calls none of them a business](assets/demo.gif)
 
 Your agent gets a `gemini` tool. It hands a whole task to Gemini in Google's own Antigravity CLI (`agy`), on the Google AI plan you already pay for, and gets back a report: Gemini's answer, typed `data` when it passes a `schema`, the files that changed and anything Gemini was blocked from. Gemini sees the brief your agent writes and nothing from your chat, so it works like a colleague who just walked in. Type `/gemini <task>` to hand one over yourself.
 
