@@ -127,7 +127,7 @@ const CONVERSATION = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 
 export async function gemini(host: Host, agy = findAgy()) {
   if (!agy) {
-    console.warn("opencode-gemini: agy not found on PATH or in ~/.local/bin. Install Antigravity CLI to use Gemini.")
+    console.warn("opencode-antigravity: agy not found on PATH or in ~/.local/bin. Install Antigravity CLI to use Gemini.")
     return
   }
   const options = Schema.decodeUnknownSync(Options)(host.options)
@@ -231,7 +231,7 @@ export async function gemini(host: Host, agy = findAgy()) {
 }
 
 export default {
-  id: "opencode-gemini",
+  id: "opencode-antigravity",
   setup: async (ctx: Plugin.Context) => {
     await gemini(ctx)
   },

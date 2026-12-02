@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "opencode-gemini",
+      "name": "@carson2222/opencode-antigravity",
       "devDependencies": {
         "@opencode/plugin": "2.4.3",
         "@types/bun": "latest",

@@ -1,13 +1,13 @@
 <p>
   <picture>
-    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/carson2222/opencode-gemini/main/assets/banner-light.png">
-    <img src="assets/banner-dark.png" alt="opencode-gemini: hand Gemini a whole task, get a report back">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/carson2222/opencode-antigravity/main/assets/banner-light.png">
+    <img src="assets/banner-dark.png" alt="opencode-antigravity: hand Gemini a whole task, get a report back">
   </picture>
 </p>
 
 <p>
-  <a href="https://www.npmjs.com/package/opencode-gemini"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/npm/opencode-gemini.svg?variant=outline&font=geist-mono&mode=dark"><source media="(prefers-color-scheme: light)" srcset="https://shieldcn.dev/npm/opencode-gemini.svg?variant=outline&font=geist-mono&mode=light"><img src="https://shieldcn.dev/npm/opencode-gemini.svg?variant=secondary&font=geist-mono&mode=dark" alt="npm"></picture></a>
-  <a href="https://github.com/carson2222/opencode-gemini/actions/workflows/ci.yml"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/ci/carson2222/opencode-gemini.svg?variant=outline&font=geist-mono&mode=dark"><source media="(prefers-color-scheme: light)" srcset="https://shieldcn.dev/github/ci/carson2222/opencode-gemini.svg?variant=outline&font=geist-mono&mode=light"><img src="https://shieldcn.dev/github/ci/carson2222/opencode-gemini.svg?variant=secondary&font=geist-mono&mode=dark" alt="CI"></picture></a>
+  <a href="https://www.npmjs.com/package/@carson2222/opencode-antigravity"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/npm/@carson2222/opencode-antigravity.svg?variant=outline&font=geist-mono&mode=dark"><source media="(prefers-color-scheme: light)" srcset="https://shieldcn.dev/npm/@carson2222/opencode-antigravity.svg?variant=outline&font=geist-mono&mode=light"><img src="https://shieldcn.dev/npm/@carson2222/opencode-antigravity.svg?variant=secondary&font=geist-mono&mode=dark" alt="npm"></picture></a>
+  <a href="https://github.com/carson2222/opencode-antigravity/actions/workflows/ci.yml"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/ci/carson2222/opencode-antigravity.svg?variant=outline&font=geist-mono&mode=dark"><source media="(prefers-color-scheme: light)" srcset="https://shieldcn.dev/github/ci/carson2222/opencode-antigravity.svg?variant=outline&font=geist-mono&mode=light"><img src="https://shieldcn.dev/github/ci/carson2222/opencode-antigravity.svg?variant=secondary&font=geist-mono&mode=dark" alt="CI"></picture></a>
   <picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/OpenCode-2.4.3%2B.svg?variant=outline&font=geist-mono&logo=lu:Terminal&mode=dark"><source media="(prefers-color-scheme: light)" srcset="https://shieldcn.dev/badge/OpenCode-2.4.3%2B.svg?variant=outline&font=geist-mono&logo=lu:Terminal&mode=light"><img src="https://shieldcn.dev/badge/OpenCode-2.4.3%2B.svg?variant=secondary&font=geist-mono&logo=lu:Terminal&mode=dark" alt="OpenCode 2.4.3+"></picture>
   <picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/license-MIT.svg?variant=outline&font=geist-mono&logo=lu:Scale&mode=dark"><source media="(prefers-color-scheme: light)" srcset="https://shieldcn.dev/badge/license-MIT.svg?variant=outline&font=geist-mono&logo=lu:Scale&mode=light"><img src="https://shieldcn.dev/badge/license-MIT.svg?variant=secondary&font=geist-mono&logo=lu:Scale&mode=dark" alt="MIT license"></picture>
 </p>
@@ -21,7 +21,7 @@ Your agent gets a `gemini` tool. It hands a whole task to Gemini in Google's own
 You need OpenCode 2.4.3 or newer and the [Antigravity CLI](https://antigravity.google/docs/cli/install). Run `agy` once to sign in, then add the plugin to `~/.config/opencode/opencode.json`:
 
 ```json
-{ "plugins": ["opencode-gemini"] }
+{ "plugins": ["@carson2222/opencode-antigravity"] }
 ```
 
 Runs use your plan's quota. If you turned on AI credits in Antigravity, a run past your quota can spend them.
@@ -34,7 +34,7 @@ On Google AI Ultra, OpenCode is adding its own Google sign-in ([anomalyco/openco
 {
   "plugins": [
     {
-      "package": "opencode-gemini",
+      "package": "@carson2222/opencode-antigravity",
       "options": { "model": "gemini-4-carbon", "effort": "medium" }
     }
   ]

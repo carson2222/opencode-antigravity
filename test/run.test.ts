@@ -7,7 +7,7 @@ import { readOnlySettings } from "../src/agy.ts"
 import { Gate, findAgy, run, type Progress } from "../src/run.ts"
 
 const agy = path.join(import.meta.dir, "bin", "agy")
-const dir = mkdtempSync(path.join(tmpdir(), "opencode-gemini-"))
+const dir = mkdtempSync(path.join(tmpdir(), "opencode-antigravity-"))
 const repo = path.join(dir, "repo")
 const log = path.join(dir, "agy.log")
 const git = (...args: string[]) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...args], { cwd: repo })

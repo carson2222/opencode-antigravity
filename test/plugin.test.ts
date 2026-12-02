@@ -10,7 +10,7 @@ import { CallID } from "@opencode/schema/tool"
 import { gemini, type Host } from "../src/index.ts"
 
 const agy = path.join(import.meta.dir, "bin", "agy")
-const dir = mkdtempSync(path.join(tmpdir(), "opencode-gemini-plugin-"))
+const dir = mkdtempSync(path.join(tmpdir(), "opencode-antigravity-plugin-"))
 afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
 type Answer = "allow" | "deny" | "reject"

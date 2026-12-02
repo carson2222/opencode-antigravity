@@ -20,15 +20,15 @@ jobs:
         run: |
           version=$(node -p "require('./package.json').version")
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          if ! latest=$(npm view opencode-gemini dist-tags.latest 2> error.log); then
+          if ! latest=$(npm view @carson2222/opencode-antigravity dist-tags.latest 2> error.log); then
             grep -q E404 error.log || { cat error.log; exit 1; }
-            echo "::notice::opencode-gemini is not on npm yet. The first publish is manual."
+            echo "::notice::@carson2222/opencode-antigravity is not on npm yet. The first publish is manual."
             exit 0
           fi
-          if npm view "opencode-gemini@$version" version > /dev/null 2> error.log; then
-            head=$(npm view "opencode-gemini@$version" gitHead)
+          if npm view "@carson2222/opencode-antigravity@$version" version > /dev/null 2> error.log; then
+            head=$(npm view "@carson2222/opencode-antigravity@$version" gitHead)
             if [ -z "$head" ]; then
-              echo "::notice::opencode-gemini@$version has no gitHead, so its GitHub release is left to a maintainer."
+              echo "::notice::@carson2222/opencode-antigravity@$version has no gitHead, so its GitHub release is left to a maintainer."
               exit 0
             fi
             printf 'target=%s\nrelease=true\n' "$head" >> "$GITHUB_OUTPUT"

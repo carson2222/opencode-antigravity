@@ -135,7 +135,7 @@ interface Shared {
   readonly live: Set<ChildProcess>
 }
 
-const SHARED = Symbol.for("opencode-gemini")
+const SHARED = Symbol.for("opencode-antigravity")
 
 // OpenCode can load the plugin more than once in one process (a module per location), so the run limit, the write
 // locks and the processes to kill on exit live on the process, not the module.

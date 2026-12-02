@@ -1,16 +1,19 @@
 {
-  "name": "opencode-gemini",
+  "name": "@carson2222/opencode-antigravity",
   "version": "0.1.0",
   "description": "Hand whole tasks from OpenCode to Gemini in Google's Antigravity CLI, on your Google plan, and get a typed report back",
   "type": "module",
   "license": "MIT",
   "author": "carson2222",
-  "homepage": "https://github.com/carson2222/opencode-gemini#readme",
+  "homepage": "https://github.com/carson2222/opencode-antigravity#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/carson2222/opencode-gemini.git"
+    "url": "git+https://github.com/carson2222/opencode-antigravity.git"
   },
-  "bugs": "https://github.com/carson2222/opencode-gemini/issues",
+  "bugs": "https://github.com/carson2222/opencode-antigravity/issues",
+  "publishConfig": {
+    "access": "public"
+  },
   "exports": {
     ".": "./dist/index.js"
   },
