@@ -1,7 +1,8 @@
 import type { Plugin } from "@opencode/plugin"
 import type { ToolContext } from "@opencode/plugin/promise/tool"
 import { Schema } from "effect"
-import { realpath } from "node:fs/promises"
+import { realpath, stat } from "node:fs/promises"
+import path from "node:path"
 import { DEFAULT_EFFORT, DEFAULT_MODEL, Effort, describeModels, pickModel, type Grant, type Model } from "./agy.ts"
 import { findAgy, listModels, run, type Report } from "./run.ts"
 
@@ -26,6 +27,10 @@ const Input = Schema.Struct({
   write: Schema.optionalKey(Schema.Boolean).annotate({
     description:
       "Let Gemini edit files in this project. Needs the user's edit permission; it also runs commands in Antigravity's sandbox only if the user's shell permission allows. Off by default: Gemini can read and search the project but not write files or run commands.",
+  }),
+  folders: Schema.optionalKey(Schema.Array(Schema.String)).annotate({
+    description:
+      "Absolute paths of other directories Gemini may read, such as a folder of screenshots or a diff outside the project. Read-only runs only.",
   }),
   schema: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)).annotate({
     description: "JSON Schema for a typed answer, returned as `data`.",
@@ -68,7 +73,7 @@ function description(models: readonly Model[] | undefined, model: string, effort
     "Worth it for bounded tasks with a clear finish, big reads across many files, reviews and second opinions, and parallel typed fan-out from Code Mode with `schema`.",
     "Not worth it for tiny edits, quick lookups, or anything that needs your own tools, MCP servers or this conversation.",
     "Runs take minutes, so brief it like a colleague who has never seen this chat.",
-    "Read-only unless `write` is true. Check `denied` for what it was blocked from and `changed` for files that changed in the repo during the run.",
+    "Read-only unless `write` is true. Secret files like .env and keys are blocked. Check `denied` for what it was blocked from and `changed` for files that changed in the repo during the run.",
     "Called directly, it shows live progress and returns a `stopped` report when the user stops it; inside Code Mode the host shows only nested call rows, so call it directly for one long task and use Code Mode for fan-out.",
     `Default model: ${model}, effort ${effort}.`,
     ...(models ? [`Models: ${describeModels(models, allowOtherModels)}.`] : []),
@@ -125,6 +130,12 @@ const BRIEF_LIMIT_KB = 100
 
 const CONVERSATION = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
+async function folder(dir: string) {
+  if (!path.isAbsolute(dir)) throw new Error(`Folder "${dir}" is not an absolute path.`)
+  if (!(await stat(dir).catch(() => undefined))?.isDirectory()) throw new Error(`Folder "${dir}" is not a directory.`)
+  return realpath(dir)
+}
+
 export async function gemini(host: Host, agy = findAgy()) {
   if (!agy) {
     console.warn("opencode-antigravity: agy not found on PATH or in ~/.local/bin. Install Antigravity CLI to use Gemini.")
@@ -152,6 +163,11 @@ export async function gemini(host: Host, agy = findAgy()) {
       )
     if (input.conversation !== undefined && !CONVERSATION.test(input.conversation))
       throw new Error(`"${input.conversation}" is not a Gemini conversation ID. Pass the \`conversation\` from an earlier report.`)
+    if (input.write && input.folders?.length)
+      throw new Error(
+        "`folders` works only in read-only runs, since Antigravity's sandbox lets commands write to every folder Gemini can see. Copy what Gemini needs into the project instead.",
+      )
+    const folders = await Promise.all((input.folders ?? []).map(folder))
     const catalog = await models.catch(() => (models = load()))
     const model = pickModel(catalog, {
       model: input.model ?? defaultModel,
@@ -170,6 +186,8 @@ export async function gemini(host: Host, agy = findAgy()) {
       })
     // agy's terminal sandbox mounts the workspace by the path it starts in ($PWD) and can't write through a symlink in it.
     const directory = await realpath(host.location.directory)
+    const outside = folders.filter((dir) => dir !== directory && !dir.startsWith(`${directory}${path.sep}`))
+    if (outside.length) await ask("external_directory", outside.map((dir) => path.join(dir, "*")))
     let noCommands: string | undefined
     let write: Grant | undefined
     if (input.write) {
@@ -190,6 +208,7 @@ export async function gemini(host: Host, agy = findAgy()) {
       prompt: input.prompt,
       model,
       ...(write ? { write } : {}),
+      ...(folders.length ? { folders } : {}),
       ...(input.schema ? { schema: input.schema } : {}),
       ...(input.conversation ? { conversation: input.conversation.toLowerCase() } : {}),
       signal: context.signal,

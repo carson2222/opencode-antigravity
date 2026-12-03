@@ -70,12 +70,14 @@ export function pickModel(
  * prefix-matches through file redirects, so even `command(git diff)` would allow `git diff > file`.
  * https://antigravity.google/docs/permissions https://antigravity.google/docs/cli/headless#permissions-in-headless-mode
  */
-export function readOnlySettings() {
+export function readOnlySettings(secrets: readonly string[] = []) {
   return {
     agentMode: "",
-    permissions: { deny: ["command(*)", "write_file(*)", "mcp(*)"] },
+    permissions: { deny: ["command(*)", "write_file(*)", "mcp(*)", ...secrets.map(readFile)] },
   }
 }
+
+const readFile = (file: string) => `read_file(${file})`
 
 export interface Grant {
   readonly root: string
@@ -90,14 +92,14 @@ export interface Grant {
  * The user's own rules merge in: their denies still win, and their allows still apply.
  * https://antigravity.google/docs/permissions https://antigravity.google/docs/cli/reference
  */
-export function writeSettings(grant: Grant) {
+export function writeSettings(grant: Grant, secrets: readonly string[] = []) {
   return {
     agentMode: "",
     toolPermission: "proceed-in-sandbox",
     allowNonWorkspaceAccess: false,
     permissions: {
       allow: [`write_file(${grant.root})`],
-      deny: [...(grant.commands ? [] : ["command(*)"]), "mcp(*)"],
+      deny: [...(grant.commands ? [] : ["command(*)"]), "mcp(*)", ...secrets.map(readFile)],
     },
   }
 }
@@ -106,12 +108,19 @@ export interface Brief {
   readonly prompt: string
   readonly model: string
   readonly write?: Grant
+  readonly folders?: readonly string[]
   readonly schema?: unknown
   readonly conversation?: string
 }
 
-// --settings is never saved, so a follow-up that leaves it out runs with the user's own settings: pass it every time.
-export function agyArgs(brief: Brief) {
+export const settingsJson = (brief: Brief, secrets: readonly string[] = []) =>
+  JSON.stringify(brief.write ? writeSettings(brief.write, secrets) : readOnlySettings(secrets))
+
+/**
+ * `settings` is the JSON or a file holding it. --settings is never saved, so a follow-up that leaves it out runs with
+ * the user's own settings: pass it every time.
+ */
+export function agyArgs(brief: Brief, settings = settingsJson(brief)) {
   return [
     "-p",
     brief.prompt,
@@ -121,7 +130,8 @@ export function agyArgs(brief: Brief) {
     brief.model,
     "--disable-slash-commands",
     "--settings",
-    JSON.stringify(brief.write ? writeSettings(brief.write) : readOnlySettings()),
+    settings,
+    ...(brief.folders ?? []).flatMap((folder) => ["--add-dir", folder]),
     ...(brief.write ? ["--sandbox"] : []),
     ...(brief.schema === undefined ? [] : ["--json-schema", JSON.stringify(brief.schema)]),
     ...(brief.conversation ? ["--conversation", brief.conversation] : []),

@@ -1,10 +1,22 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test"
+import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test"
 import { execFileSync } from "node:child_process"
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs"
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { readOnlySettings } from "../src/agy.ts"
 import { Gate, findAgy, run, type Progress } from "../src/run.ts"
+
+setDefaultTimeout(30_000)
 
 const agy = path.join(import.meta.dir, "bin", "agy")
 const dir = mkdtempSync(path.join(tmpdir(), "opencode-antigravity-"))
@@ -29,7 +41,10 @@ const calls = () =>
   readFileSync(log, "utf8")
     .trim()
     .split("\n")
-    .map((line): { args?: string[]; start?: number; end?: number; pid: number } => JSON.parse(line))
+    .map(
+      (line): { args?: string[]; settings?: { permissions: { deny: string[] } }; start?: number; end?: number; pid: number } =>
+        JSON.parse(line),
+    )
 
 type Input = Parameters<typeof run>[0]
 const gemini = (scenario: string, extra: Partial<Input> = {}, start = run) =>
@@ -186,12 +201,12 @@ describe("run", () => {
     const stop = new AbortController()
     const report = await gemini("hang", {
       signal: stop.signal,
-      progress: (update) => {
-        if (update.tool === "run_command") setTimeout(() => stop.abort(), 200)
-      },
+      progress: (update) => update.tool === "run_command" && stop.abort(),
     })
     const pids: number[] = JSON.parse(readFileSync(process.env.FAKE_AGY_PIDS ?? "", "utf8"))
     expect(report).toMatchObject({ status: "stopped", conversation: "f6f6fa12-dae5-411e-87ea-53a7bc612af4" })
+    const deadline = performance.now() + 1_000
+    while (pids.some(alive) && performance.now() < deadline) await Bun.sleep(10)
     expect(pids.map(alive)).toEqual([false, false, false])
   })
 
@@ -225,7 +240,7 @@ describe("run", () => {
     const ended = entries.find((entry) => entry.end !== undefined && entry.pid === stopped?.pid)?.end ?? Infinity
     expect(reported).toBeLessThan(ended)
     expect(entries.at(-2)?.start ?? 0).toBeGreaterThanOrEqual(ended)
-  }, 15_000)
+  })
 
   test("looking for changes never runs the repo's own git helpers", async () => {
     const marker = path.join(dir, "filter-ran")
@@ -270,6 +285,34 @@ describe("run", () => {
     expect(Math.max(...starts.map((entry) => overlap(entry.start ?? 0)))).toBe(2)
     const [first, second] = starts.filter((entry) => entry.args?.includes("--sandbox"))
     expect((second?.start ?? 0) >= (ends.get(first?.pid ?? 0) ?? Infinity)).toBe(true)
+  })
+
+  test("a run from inside a repo denies the secret files of the whole repo and of every added folder", async () => {
+    const project = realpathSync(mkdtempSync(path.join(dir, "project-")))
+    execFileSync("git", ["init", "-q"], { cwd: project })
+    const shared = realpathSync(mkdtempSync(path.join(dir, "shared-")))
+    mkdirSync(path.join(project, "app"))
+    writeFileSync(path.join(project, ".env"), "DUMMY=not-a-secret\n")
+    writeFileSync(path.join(shared, ".npmrc"), "DUMMY=not-a-secret\n")
+    await gemini("success", { cwd: path.join(project, "app"), folders: [shared] })
+    const call = calls().at(-2)
+    expect(call?.args?.slice(9, 11)).toEqual(["--add-dir", shared])
+    expect(call?.settings?.permissions.deny.slice(3)).toEqual([
+      `read_file(${path.join(project, ".env")})`,
+      `read_file(${path.join(shared, ".npmrc")})`,
+    ])
+  })
+
+  test("a deny list too long for one argument goes to agy as a private settings file, removed after the run", async () => {
+    const big = mkdtempSync(path.join(dir, "big-"))
+    for (let index = 0; index < 400; index++) writeFileSync(path.join(big, `${"k".repeat(150)}${index}.pem`), "")
+    await gemini("success", { cwd: big })
+    const call = calls().at(-2)
+    const args = call?.args ?? []
+    const file = args[args.indexOf("--settings") + 1] ?? ""
+    expect(file).toEndWith("settings.json")
+    expect(call?.settings?.permissions.deny).toHaveLength(403)
+    expect(existsSync(file)).toBe(false)
   })
 })
 

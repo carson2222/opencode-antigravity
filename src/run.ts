@@ -1,7 +1,7 @@
 import { execFile, spawn, type ChildProcess } from "node:child_process"
 import { accessSync, constants, statSync } from "node:fs"
-import { lstat, readlink, realpath } from "node:fs/promises"
-import { homedir } from "node:os"
+import { lstat, mkdtemp, readlink, realpath, rm, writeFile } from "node:fs/promises"
+import { homedir, tmpdir } from "node:os"
 import path from "node:path"
 import { createInterface } from "node:readline"
 import {
@@ -10,12 +10,14 @@ import {
   parseEvent,
   parseModels,
   quota,
+  settingsJson,
   tidyError,
   type Brief,
   type Result,
   type Step,
   type Usage,
 } from "./agy.ts"
+import { secretFiles } from "./secrets.ts"
 
 export type Status = "done" | "failed" | "stopped" | "quota"
 export type Access = "read" | "edit" | "commands"
@@ -69,9 +71,22 @@ export function findAgy(env: NodeJS.ProcessEnv = process.env) {
   return dirs.flatMap((dir) => names.map((name) => path.join(dir, name))).find(executable)
 }
 
-function exec(file: string, args: readonly string[], cwd?: string, timeout = 60_000) {
+async function exec(file: string, args: readonly string[], cwd?: string, timeout = 60_000) {
+  const maxBuffer = 64 * 1024 * 1024
+  // Bun's node:child_process can emit 'exit' and 'close' before execFile attaches its callback: https://github.com/oven-sh/bun/issues/45483
+  if (typeof Bun !== "undefined") {
+    const child = Bun.spawn([file, ...args], { cwd, stdout: "pipe", stderr: "pipe", maxBuffer, timeout })
+    const [code, stdout, stderr] = await Promise.all([
+      child.exited,
+      new Response(child.stdout).arrayBuffer(),
+      new Response(child.stderr).arrayBuffer(),
+    ])
+    if (stdout.byteLength > maxBuffer || stderr.byteLength > maxBuffer) throw new Error(`${file} exceeded the output limit`)
+    if (code !== 0) throw new Error(Buffer.from(stderr).toString("utf8").trim() || `${file} exited with ${child.signalCode ?? code}`)
+    return Buffer.from(stdout).toString("utf8")
+  }
   return new Promise<string>((resolve, reject) =>
-    execFile(file, args, { cwd, maxBuffer: 64 * 1024 * 1024, timeout }, (error, stdout, stderr) =>
+    execFile(file, args, { cwd, maxBuffer, timeout }, (error, stdout, stderr) =>
       error ? reject(new Error(stderr.trim() || error.message)) : resolve(stdout),
     ),
   )
@@ -159,7 +174,7 @@ function kill(child: ChildProcess, name: NodeJS.Signals) {
 
 async function gitRoot(cwd: string) {
   return exec("git", ["rev-parse", "--show-toplevel"], cwd).then(
-    (out) => out.trim(),
+    (out) => out.replace(/\n$/, ""),
     () => undefined,
   )
 }
@@ -253,7 +268,7 @@ const STOP_BUDGET_MS = 4_000
 export async function run(input: Run): Promise<Report> {
   if (input.signal?.aborted) return report(input, { status: "stopped", result: "Stopped before Gemini started." })
   const root = await gitRoot(input.cwd)
-  const repo = await realpath(root ?? input.cwd).catch(() => root ?? input.cwd)
+  const repo = await realpath(root ?? input.cwd).catch(() => input.cwd)
   const keys = [...(input.write ? [`write:${repo}`] : []), ...(input.conversation ? [`conversation:${input.conversation}`] : [])]
   input.progress?.({ state: "queued", steps: 0 })
   const release = await shared()
@@ -262,28 +277,63 @@ export async function run(input: Run): Promise<Report> {
   if (!release) return report(input, { status: "stopped", result: "Stopped before Gemini started." })
   let worker: Promise<unknown> = Promise.resolve()
   try {
-    return await execute(input, root, (exited) => (worker = exited))
+    return await execute(input, root, repo, (exited) => (worker = exited))
   } finally {
     // A stopped report can return before agy exits; the slot and the repo stay held until it does.
     void worker.then(release)
   }
 }
 
-async function execute(input: Run, root: string | undefined, hold: (exited: Promise<unknown>) => void): Promise<Report> {
-  const before = await snapshot(root)
-  if (input.signal?.aborted) return report(input, { status: "stopped", result: "Stopped before Gemini started." })
+// Linux caps a single argument at 128 KiB; a deny list past this goes to agy as a settings file instead.
+const INLINE_SETTINGS_KB = 64
+
+async function settingsArg(json: string) {
+  if (Buffer.byteLength(json) <= INLINE_SETTINGS_KB * 1024) return { arg: json, remove: async () => {} }
+  const dir = await mkdtemp(path.join(tmpdir(), "opencode-antigravity-"))
+  const file = path.join(dir, "settings.json")
+  const remove = () => rm(dir, { recursive: true, force: true })
+  return writeFile(file, json, { mode: 0o600 }).then(
+    () => ({ arg: file, remove }),
+    async (error: unknown) => {
+      await remove()
+      throw error
+    },
+  )
+}
+
+const failure = (error: unknown) => (error instanceof Error ? error : new Error(String(error)))
+
+async function execute(
+  input: Run,
+  root: string | undefined,
+  workspace: string,
+  hold: (exited: Promise<unknown>) => void,
+): Promise<Report> {
+  const [before, secrets] = await Promise.all([
+    snapshot(root),
+    secretFiles([workspace, ...(input.folders ?? [])]).catch(failure),
+  ])
+  if (secrets instanceof Error) return report(input, { status: "failed", result: secrets.message })
+  const settings = await settingsArg(settingsJson(input, secrets)).catch(failure)
+  if (settings instanceof Error)
+    return report(input, { status: "failed", result: `Could not write agy's settings file: ${settings.message}` })
+  if (input.signal?.aborted) {
+    await settings.remove()
+    return report(input, { status: "stopped", result: "Stopped before Gemini started." })
+  }
   const { live } = shared()
   const started = Date.now()
   let child: ChildProcess
   try {
-    child = spawn(input.agy, agyArgs(input), {
+    child = spawn(input.agy, agyArgs(input, settings.arg), {
       cwd: input.cwd,
       env: { ...process.env, PWD: input.cwd },
       stdio: ["ignore", "pipe", "pipe"],
       detached: process.platform !== "win32",
     })
   } catch (error) {
-    return report(input, { status: "failed", result: `Could not start agy: ${error instanceof Error ? error.message : String(error)}` })
+    await settings.remove()
+    return report(input, { status: "failed", result: `Could not start agy: ${failure(error).message}` })
   }
   live.add(child)
 
@@ -305,8 +355,13 @@ async function execute(input: Run, root: string | undefined, hold: (exited: Prom
       end()
       resolve({ code })
     })
+    if (child.exitCode !== null || child.signalCode !== null) {
+      end()
+      resolve({ code: child.exitCode })
+    }
   })
   hold(exited)
+  const removed = exited.then(settings.remove).catch(() => {})
   const closed = new Promise<void>((resolve) => child.once("close", () => resolve()))
   const gaveUp = afterStop(input.signal, STOP_BUDGET_MS)
 
@@ -353,11 +408,11 @@ async function execute(input: Run, root: string | undefined, hold: (exited: Prom
 
   const exit = await Promise.race([exited, gaveUp])
   input.signal?.removeEventListener("abort", stop)
-  if (exit) await Promise.race([deadline(closed, 2_000), gaveUp])
+  const canSnapshot = exit && (await Promise.race([Promise.all([deadline(closed, 2_000), removed]), gaveUp]))
   child.stdout?.destroy()
   child.stderr?.destroy()
   const aborted = input.signal?.aborted ?? false
-  const changed = (await Promise.race([changes(root, before), gaveUp])) ?? []
+  const changed = canSnapshot ? ((await Promise.race([changes(root, before), gaveUp])) ?? []) : []
   const base = {
     conversation: result?.conversation_id || conversation,
     changed,
