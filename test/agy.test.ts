@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { readFileSync } from "node:fs"
 import path from "node:path"
-import { agyArgs, parseEvent, parseModels, pickModel, quota, readOnlySettings } from "../src/agy.ts"
+import { agyArgs, parseEvent, parseModels, pickModel, quota, readOnlySettings, writeSettings } from "../src/agy.ts"
 
 const models = parseModels(readFileSync(path.join(import.meta.dir, "fixtures", "models.txt"), "utf8"))
 const pick = (model: string, effort?: "low" | "max", allowOtherModels = false) =>
@@ -65,6 +65,19 @@ describe("settings", () => {
         "c1",
       ]),
     )
+  })
+
+  test("secret files are denied by exact path in read-only and write runs, and folders join the workspace", () => {
+    const secrets = ["/repo/.env", "/repo/sub/.env.local"]
+    const denies = ["read_file(/repo/.env)", "read_file(/repo/sub/.env.local)"]
+    expect(readOnlySettings(secrets).permissions.deny).toEqual(["command(*)", "write_file(*)", "mcp(*)", ...denies])
+    expect(writeSettings({ root: "/repo", commands: true }, secrets).permissions.deny).toEqual(["mcp(*)", ...denies])
+    expect(agyArgs({ prompt: "look", model: "m", folders: ["/shots", "/diff"] }).slice(9)).toEqual([
+      "--add-dir",
+      "/shots",
+      "--add-dir",
+      "/diff",
+    ])
   })
 })
 

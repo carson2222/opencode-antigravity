@@ -1,5 +1,5 @@
-import { afterAll, describe, expect, test } from "bun:test"
-import { mkdtempSync, rmSync } from "node:fs"
+import { afterAll, describe, expect, setDefaultTimeout, test } from "bun:test"
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import type { CommandDefinition } from "@opencode/plugin/promise/command"
@@ -8,6 +8,8 @@ import { Session } from "@opencode/schema/session"
 import { SessionMessage } from "@opencode/schema/session-message"
 import { CallID } from "@opencode/schema/tool"
 import { gemini, type Host } from "../src/index.ts"
+
+setDefaultTimeout(30_000)
 
 const agy = path.join(import.meta.dir, "bin", "agy")
 const dir = mkdtempSync(path.join(tmpdir(), "opencode-antigravity-plugin-"))
@@ -19,12 +21,13 @@ const refuse = (answer: Answer, action: string) => {
   if (answer === "reject") throw new Error("The user rejected permission to use this specific tool call.")
 }
 
-function fakeHost(options: Record<string, unknown> = {}, permissions: { edit?: Answer; shell?: Answer } = {}) {
+function fakeHost(options: Record<string, unknown> = {}, permissions: Partial<Record<string, Answer>> = {}) {
   const asked: string[] = []
   const descriptions: string[] = []
   const commands: CommandDefinition[] = []
   const prompts: { text: string }[] = []
   const transforms: (() => void)[] = []
+  const reloaded = Promise.withResolvers<void>()
   const registration = { dispose: async () => {} }
   const host: Host = {
     options,
@@ -44,7 +47,10 @@ function fakeHost(options: Record<string, unknown> = {}, permissions: { edit?: A
         apply()
         return registration
       },
-      reload: async () => transforms.forEach((apply) => apply()),
+      reload: async () => {
+        transforms.forEach((apply) => apply())
+        reloaded.resolve()
+      },
     },
     command: {
       transform: async (callback) => {
@@ -58,11 +64,11 @@ function fakeHost(options: Record<string, unknown> = {}, permissions: { edit?: A
     permission: {
       assert: async (input) => {
         asked.push(input.action)
-        refuse(input.action === "shell" ? (permissions.shell ?? "allow") : (permissions.edit ?? "allow"), input.action)
+        refuse(permissions[input.action] ?? "allow", input.action)
       },
     },
   }
-  return { host, descriptions, commands, prompts, asked }
+  return { host, descriptions, commands, prompts, asked, reloaded: reloaded.promise }
 }
 
 const context = (codemode: boolean, progress: unknown[] = []) => ({
@@ -77,10 +83,10 @@ const context = (codemode: boolean, progress: unknown[] = []) => ({
 
 describe("plugin", () => {
   test("lists agy's Gemini models in the tool description once they load", async () => {
-    const { host, descriptions } = fakeHost()
+    const { host, descriptions, reloaded } = fakeHost()
     await gemini(host, agy)
-    await Bun.sleep(300)
     expect(descriptions[0]).toContain("Default model: gemini-4-neon, effort high.")
+    await reloaded
     expect(descriptions.at(-1)).toContain("Models: gemini-4-neon (low, medium, high, xhigh)")
     expect(descriptions.at(-1)).not.toContain("claude")
   })
@@ -140,6 +146,42 @@ describe("plugin", () => {
     await expect(call?.({ prompt: "x".repeat(101 * 1024), description: "x" }, context(false))).rejects.toThrow(
       /over the 100 KB limit\. Put the large context in a file in the workspace/,
     )
+  })
+
+  test("folders must be existing absolute directories, go to agy by real path, and only in read-only runs", async () => {
+    const { host, asked } = fakeHost()
+    const call = await gemini(host, agy)
+    const run = (folders: string[], write = false) => call?.({ prompt: "x", description: "x", folders, write }, context(false))
+    const shots = path.join(dir, "shots")
+    mkdirSync(shots)
+    writeFileSync(path.join(dir, "note.txt"), "")
+    await expect(run(["shots"])).rejects.toThrow('Folder "shots" is not an absolute path.')
+    await expect(run([path.join(dir, "missing")])).rejects.toThrow(/is not a directory/)
+    await expect(run([path.join(dir, "note.txt")])).rejects.toThrow(/is not a directory/)
+    await expect(run([shots], true)).rejects.toThrow(/only in read-only runs/)
+    process.env.FAKE_AGY_LOG = path.join(dir, "agy.log")
+    try {
+      await run([shots])
+    } finally {
+      delete process.env.FAKE_AGY_LOG
+    }
+    const { args }: { args: string[] } = JSON.parse(readFileSync(path.join(dir, "agy.log"), "utf8").split("\n")[0] ?? "")
+    expect(args.slice(args.indexOf("--add-dir"), args.indexOf("--add-dir") + 2)).toEqual(["--add-dir", realpathSync(shots)])
+    expect(asked).toEqual([])
+  })
+
+  test("a folder outside the project needs OpenCode's external directory permission", async () => {
+    const outside = mkdtempSync(path.join(tmpdir(), "opencode-antigravity-outside-"))
+    try {
+      const { host, asked } = fakeHost({}, { external_directory: "deny" })
+      const call = await gemini(host, agy)
+      await expect(call?.({ prompt: "x", description: "x", folders: [outside] }, context(false))).rejects.toThrow(
+        /external_directory/,
+      )
+      expect(asked).toEqual(["external_directory"])
+    } finally {
+      rmSync(outside, { recursive: true, force: true })
+    }
   })
 
   test("/gemini hands the user's task to the agent as a brief", async () => {
